@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.log
+*.exe
+*.zip
+.env
+PearProfile/
+phone.key
+Telefon.html
+*.pem
+build/

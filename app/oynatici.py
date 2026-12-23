@@ -1,0 +1,38 @@
+from pathlib import Path
+import os,sys,json,secrets,subprocess,hashlib,time,socket,shutil,urllib.request
+ROOT=Path(__file__).resolve().parent
+HOME=ROOT.parent
+EXE=HOME/'Pear.exe'
+PROFILE=HOME/'PearProfile'
+CONF=PROFILE/'config.json'
+SHA='ddc87114ff31a7441fc1536e521a342eabcc7cd347ddfb720d899f1e030aa377'
+URL='https://github.com/pear-devs/pear-desktop/releases/download/v3.12.1/YouTube-Music-3.12.1.exe'
+
+def available(port):
+    with socket.socket() as c:
+        c.settimeout(.3)
+        return c.connect_ex(('127.0.0.1',port))==0
+
+def configure(mode):
+    PROFILE.mkdir(parents=True,exist_ok=True)
+    first=not CONF.exists()
+    data={} if first else json.loads(CONF.read_text('utf-8-sig'))
+    plugins=data.setdefault('plugins',{})
+    api=plugins.setdefault('api-server',{})
+    api.update(enabled=True,hostname='127.0.0.1',port=26538,authStrategy='AUTH_AT_FIRST')
+    api.setdefault('authorizedClients',[])
+    api.setdefault('secret',secrets.token_hex(32))
+    visible=first or mode=='show' or not (HOME/'phone.key').exists()
+    opts=data.setdefault('options',{})
+    opts.update(tray=True,appVisible=visible,disableHardwareAcceleration=mode=='cpu',resumeOnStart=False)
+    tmp=CONF.with_suffix('.new')
+    tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),'utf8')
+    tmp.replace(CONF)
+    return visible
+
+def verify(path):
+    h=hashlib.sha256()
+    with path.open('rb') as f:
+        for block in iter(lambda:f.read(1048576),b''):h.update(block)
+    if h.hexdigest()!=SHA:raise RuntimeError('Pear Desktop dosyası doğrulanamadı.')
+
