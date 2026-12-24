@@ -1,12 +1,14 @@
 import os,sys,threading,time,subprocess,socket,ipaddress,shutil,urllib.request,logging,winreg
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
+ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT))
 import sony,oynatici as player
 from zeroconf import Zeroconf,ServiceInfo,IPVersion
 import qrcode
-ROOT=Path(__file__).resolve().parent
 HOME=Path(os.environ['LOCALAPPDATA'])/'XB60-Kumanda'
-APP=HOME/'app'
+APP=ROOT if ROOT.parent.parent==HOME and ROOT.parent.name.startswith('surum-v') else HOME/'app'
+RUNTIME=HOME/'app'/'pythonw.exe'
 PORT=8765
 RUN=r'Software\Microsoft\Windows\CurrentVersion\Run'
 NAME='SonyXB60Remote'
@@ -25,7 +27,7 @@ def token():
 def startup(enable):
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER,RUN) as reg:
         if enable:
-            winreg.SetValueEx(reg,NAME,0,winreg.REG_SZ,subprocess.list2cmdline([str(APP/'pythonw.exe'),'-B',str(APP/'start.py'),'auto']))
+            winreg.SetValueEx(reg,NAME,0,winreg.REG_SZ,subprocess.list2cmdline([str(RUNTIME),'-B',str(APP/'start.py'),'auto']))
         else:
             try:winreg.DeleteValue(reg,NAME)
             except FileNotFoundError:pass
@@ -95,7 +97,7 @@ def shortcut():
     $folder=[Environment]::GetFolderPath('DesktopDirectory')
     $shell=New-Object -ComObject WScript.Shell
     $link=$shell.CreateShortcut((Join-Path $folder 'Sony LBT-XB60.lnk'))
-    $link.TargetPath=Join-Path $env:XB60_APP 'pythonw.exe'
+    $link.TargetPath=$env:XB60_RUNTIME
     $link.WorkingDirectory=$env:XB60_APP
     $link.Arguments='-B start.py open'
     $link.Description='Sony LBT-XB60'
@@ -103,7 +105,8 @@ def shortcut():
     $link.Save()
     """
     subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',script],
-                   env=dict(os.environ,XB60_APP=str(APP)),check=True)
+                   env=dict(os.environ,XB60_APP=str(APP), XB60_RUNTIME=str(RUNTIME)),check=True,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
 
 class Redirect(sony.BaseHTTPRequestHandler):
     def log_message(self,*args):pass
@@ -141,19 +144,24 @@ def wait_for_panel():
 
 def open_panel():
     if not player.available(PORT):
-        subprocess.Popen([str(APP/'pythonw.exe'),'-B',str(APP/'start.py'),'background'],cwd=HOME)
+        subprocess.Popen([str(RUNTIME),'-B',str(APP/'start.py'),'background'],cwd=HOME)
     if wait_for_panel():show()
     else:
         import ctypes
         ctypes.windll.user32.MessageBoxW(0,'Kumanda başlatılamadı. Windows oturumunu kapatıp yeniden aç.','Sony LBT-XB60',48)
 
-def serve(open_browser=True):
+def serve(open_browser=True,updated=False):
     sock=socket.socket()
     sock.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
     try:sock.bind(('127.0.0.1',18765))
     except OSError:return
     sony.key=token()
     local=server('127.0.0.1')
+    if updated:
+        # Both launch paths must point to this version before confirming success.
+        shortcut()
+        startup(True)
+        (ROOT.parent/'ready').write_text('ok',encoding='ascii')
     try:local_redirect=server('127.0.0.1',80,Redirect)
     except OSError:logging.info('Yerel 80 portu kullanımda')
     current=http=redirect=z=None
@@ -195,13 +203,19 @@ def serve(open_browser=True):
         time.sleep(10 if not failures else 30)
 
 def copy_changed(src,dst):
-    if not Path(dst).exists() or Path(src).suffix in ('.py','.html'):
+    if Path(src).name=='VERSION' or not Path(dst).exists() or Path(src).suffix in ('.py','.html'):
         return shutil.copy2(src,dst)
     return dst
 
 def main(mode):
     HOME.mkdir(parents=True,exist_ok=True)
     os.chdir(HOME)
+    if mode=='check':
+        import update
+        update.version((ROOT/'VERSION').read_text('ascii').strip())
+        if 'id="play"' not in (ROOT/'kumanda.html').read_text('utf8'):
+            raise RuntimeError('Kumanda HTML doğrulaması başarısız')
+        return
     if mode in ('gpu-on','gpu-off'):
         flag=HOME/'gpu-on.flag'
         if mode=='gpu-on':flag.touch()
@@ -225,9 +239,19 @@ def main(mode):
         for name in ('Baglanti.cmd','GPU-Ac.cmd','GPU-Kapat.cmd','Otomatik-Baslatmayi-Kapat.cmd','KURULUM.txt'):
             if (ROOT.parent/name).is_file():shutil.copy2(ROOT.parent/name, HOME/name)
         return subprocess.check_call([str(APP/'python.exe'),'-B',str(APP/'start.py'),'install'])
-    if mode in ('auto','background'):
-        logging.basicConfig(handlers=[RotatingFileHandler(HOME/'kumanda.log',maxBytes=120000,backupCount=1,encoding='utf8')],level=logging.WARNING)
-        serve(mode=='auto')
+    if mode in ('auto','background','updated'):
+        logging.basicConfig(handlers=[RotatingFileHandler(HOME/'kumanda.log',maxBytes=120000,backupCount=1,encoding='utf8')],level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
+        if mode=='auto' and not socket_in_use():
+            try:
+                import update
+                for _ in range(4):
+                    if lan():break
+                    time.sleep(1)
+                if update.activate(HOME,ROOT):
+                    return
+            except Exception:
+                logging.exception('Güncelleme başarısız, mevcut sürümle devam ediliyor')
+        serve(mode!='background',updated=mode=='updated')
         return
     if not lan():raise RuntimeError('Önce ev ağına bağlan.')
     if not KEY.exists() and player.available(26538):

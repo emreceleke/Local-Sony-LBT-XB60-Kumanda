@@ -19,3 +19,6 @@ v1.0.2 • Windows oturumu açıldığında
 Masaüstündeki Sony LBT-XB60 kısayolu, varsayılan tarayıcıda http://127.0.0.1:8765/remote adresini eşleştirme anahtarıyla açar. Oturum açılışında da panel kendiliğinden açılır. Mevcut sürümü güncellediysen bir kez oturumu kapatıp yeniden aç. Windows parolası veya oturum açma ayarları değiştirilmez.
 Bilgisayarda sony.local çözülmese bile masaüstü kısayolu çalışır. Telefonda isim çözümlenmezse bilgisayardaki kumandanın altındaki QR kodunu okut. http://sony.local adresi 80 portu boşsa 8765 portuna yönlendirilir.
 Pear donanım hızlandırması kapalıdır. %LOCALAPPDATA%\XB60-Kumanda içindeki GPU-Ac.cmd ve GPU-Kapat.cmd sonraki oturum için tercih belirler. Aynı klasörde Baglanti.cmd ve Otomatik-Baslatmayi-Kapat.cmd bulunur.
+
+v1.0.3 • Otomatik güncelleme
+Her Windows oturumu açılışında GitHub’daki en son kararlı sürüm denetlenir. Yeni paket varsa doğrulanır ve ayrı klasörde açılır. İnternet yoksa veya paket doğrulanamazsa önceki sürüm açılır. Sonuç kumanda.log dosyasına yazılır. Masaüstü kısayolu açık oturumda tekrar sürüm kontrolü yapmaz.

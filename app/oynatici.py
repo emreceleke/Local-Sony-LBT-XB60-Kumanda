@@ -2,6 +2,8 @@ from pathlib import Path
 import os,sys,json,secrets,subprocess,hashlib,time,socket,shutil,urllib.request
 ROOT=Path(__file__).resolve().parent
 HOME=ROOT.parent
+if HOME.name.startswith('surum-v') and HOME.parent.name=='XB60-Kumanda':
+    HOME=HOME.parent
 EXE=HOME/'Pear.exe'
 PROFILE=HOME/'PearProfile'
 CONF=PROFILE/'config.json'

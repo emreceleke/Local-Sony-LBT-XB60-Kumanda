@@ -18,7 +18,12 @@ Pear için donanım hızlandırması varsayılan olarak kapalıdır. Değiştirm
 
 - Arama sonucuna dokunmak parçaya göre yeni bir radyo sırası oluşturur. Liste simgesi mevcut sırayı koruyarak seçimi hemen sonraya ekler.
 - Ses çubuğunu sürükle veya ince ayar için artı ve eksi tuşlarını kullan. Kumanda bilgisayardaki oynatıcıyı yönetir.
-- GitHub'dan güncellemek için başlatıcıyı yeniden çalıştır ve Windows oturumunu kapatıp aç.
+
+## Otomatik güncelleme
+
+v1.0.3 veya üzeri kurulduktan sonra her Windows oturum açılışında GitHub’daki son kararlı sürüm kontrol edilir. Yeni paket boyut ve SHA-256 kontrolünden sonra ayrı bir klasörde denenir. İnternet yoksa veya güncelleme başarısız olursa kurulu sürümle devam edilir. Telefon anahtarı, GPU tercihi ve Pear profili korunur.
+
+Daha eski bir sürümden geçmek için bir kez `Sony-Kur.cmd` çalıştır ve Windows oturumunu kapatıp aç. Güncelleme kaydı `%LOCALAPPDATA%\XB60-Kumanda\kumanda.log` dosyasındadır.
 
 [Kurulum ve sorun giderme](KURULUM.txt) · [Sürümler](https://github.com/emreceleke/Local-Sony-LBT-XB60-Kumanda/releases)
 

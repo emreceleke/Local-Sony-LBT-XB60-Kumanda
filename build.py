@@ -12,5 +12,5 @@ with zipfile.ZipFile(root/'Sony-Lenovo.zip','w',compression=zipfile.ZIP_DEFLATED
             for item in package.infolist():
                 if not item.is_dir():
                     out.writestr('app/'+item.filename,package.read(item))
-    for name in ['GPU-Ac.cmd','GPU-Kapat.cmd','app/kumanda.html','app/sony.py','app/oynatici.py','app/start.py','KUR.cmd','KURULUM.txt','Baglanti.cmd','Otomatik-Baslatmayi-Kapat.cmd']:
+    for name in ['app/update.py','app/VERSION','GPU-Ac.cmd','GPU-Kapat.cmd','app/kumanda.html','app/sony.py','app/oynatici.py','app/start.py','KUR.cmd','KURULUM.txt','Baglanti.cmd','Otomatik-Baslatmayi-Kapat.cmd']:
         out.write(root/name,name)
