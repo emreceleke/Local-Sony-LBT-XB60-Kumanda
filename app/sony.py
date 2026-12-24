@@ -6,6 +6,7 @@ import datetime,os,json,secrets,socket,threading,time,re,ipaddress,ssl
 
 base='http://127.0.0.1:26538'
 key=os.environ.pop('XB60_RELOAD_KEY',None) or secrets.token_urlsafe(15)
+lan_address=None
 auth=''
 lock=threading.RLock()
 
@@ -190,7 +191,16 @@ class Remote(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
     def do_GET(self):
+        if self.path=='/remote/health' and self.client_address[0]=='127.0.0.1':
+            return self.reply(b'XB60-ready',200,'text/plain')
+        if self.path=='/phone-address' and self.client_address[0]=='127.0.0.1':
+            return self.reply({'ip':lan_address})
         if self.path not in ('/','/remote'):return self.send_error(404)
+        if self.client_address[0]==lan_address and self.headers.get('Host','').lower().split(':')[0]=='sony.local':
+            self.send_response(302)
+            self.send_header('Location','http://127.0.0.1:8765/remote')
+            self.end_headers()
+            return
         self.reply(Path(__file__).with_name('kumanda.html').read_bytes(),200,'text/html; charset=utf-8')
     def do_POST(self):
         if self.path!='/api' or not secrets.compare_digest(self.headers.get('X-Remote','').encode(),key.encode()):

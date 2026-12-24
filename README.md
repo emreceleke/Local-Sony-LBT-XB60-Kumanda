@@ -8,9 +8,11 @@ Telefonundan YouTube Music'te şarkı ara, çalan parçayı değiştir ve sesi a
 
 1. Windows 10/11 x64 bilgisayarda `Sony-Kur.cmd` dosyasını çalıştır. Başlatıcı en güncel sürümü indirir, SHA-256 özetini doğrular ve kurar. İlk kurulumda ayrıca yaklaşık 238 MB büyüklüğünde [Pear Desktop](https://github.com/pear-devs/pear-desktop) indirilir.
 2. YouTube Music'te oturum aç. Bir parça başlatıp duraklat, kurulum ekranında Enter'a bas ve Pear'daki XB60 isteğini onayla.
-3. Telefonu aynı Wi-Fi ağına bağla. QR kodunu bir kez okut ve tam bağlantıyı kaydet. Sonraki Windows oturumlarında kumanda otomatik başlar.
+3. Telefonu aynı Wi-Fi ağına bağla. QR kodunu bir kez okut ve tam bağlantıyı kaydet. Sonraki Windows oturumlarında Pear arka planda başlar ve kumanda varsayılan tarayıcıda açılır. Masaüstündeki **Sony LBT-XB60** kısayolu aynı paneli açar.
 
-Eşleştirmeden sonra aynı tarayıcıda [sony.local](http://sony.local:8765/) adresini kullanabilirsin. Yerel ad çözülmezse ikinci QR kodunu dene. Bağlantı anahtarını ve QR kodunu paylaşma. HTTP trafiği şifrelenmez. Yalnızca güvenilir ev ağında kullan ve internete port açma.
+Bilgisayardaki kısayol [yerel bağlantıyı](http://127.0.0.1:8765/remote) kullanır. Telefonda eşleştirmeden sonra aynı tarayıcıda [sony.local](http://sony.local:8765/) adresini kullanabilirsin. Yerel ad çözülmezse ikinci QR kodunu dene. Bağlantı anahtarını ve QR kodunu paylaşma. HTTP trafiği şifrelenmez. Yalnızca güvenilir ev ağında kullan ve internete port açma.
+
+Pear için donanım hızlandırması varsayılan olarak kapalıdır. Değiştirmek için `%LOCALAPPDATA%\XB60-Kumanda` klasöründen `GPU-Ac.cmd` veya `GPU-Kapat.cmd` çalıştır. Ayar sonraki oturumda uygulanır. Tarayıcının ve Windows’un GPU ayarları değişmez.
 
 ## Kumanda
 

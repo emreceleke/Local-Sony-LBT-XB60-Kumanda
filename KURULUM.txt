@@ -14,3 +14,8 @@ Bağlantı
 Baglanti.cmd kodları tekrar gösterir. Ad çözülmezse sağdaki IP kodunu kullan. Bu durumda aynı adresi korumak için modemden Lenovo’nun Wi-Fi adaptörüne DHCP adres rezervasyonu yap. Ağ izolasyonu, misafir Wi-Fi, VPN ve güvenlik duvarı erişimi engelleyebilir. Bilgisayarın uykuda olmaması gerekir. Telefon PC’ye TCP 8765, yerel ad yayını UDP 5353 üzerinden ulaşır. İnternete port açma. HTTP şifrelenmez. Yalnızca güvenilir ev ağında kullan.
 Sesli arama için telefon klavyesindeki dikte tuşunu kullanabilirsin. Kumanda düğmesinden mikrofon erişimi HTTP’de engellenebilir.
 Bağlantı sorununda %LOCALAPPDATA%\XB60-Kumanda\kumanda.log dosyasını kontrol et. KUR.cmd ile yeniden başlatmak mevcut telefon anahtarını korur. İndirilen istemci ve Google oturum dosyaları ZIP’e dahil değildir.
+
+v1.0.2 • Windows oturumu açıldığında
+Masaüstündeki Sony LBT-XB60 kısayolu, varsayılan tarayıcıda http://127.0.0.1:8765/remote adresini eşleştirme anahtarıyla açar. Oturum açılışında da panel kendiliğinden açılır. Mevcut sürümü güncellediysen bir kez oturumu kapatıp yeniden aç. Windows parolası veya oturum açma ayarları değiştirilmez.
+Bilgisayarda sony.local çözülmese bile masaüstü kısayolu çalışır. Telefonda isim çözümlenmezse bilgisayardaki kumandanın altındaki QR kodunu okut. http://sony.local adresi 80 portu boşsa 8765 portuna yönlendirilir.
+Pear donanım hızlandırması kapalıdır. %LOCALAPPDATA%\XB60-Kumanda içindeki GPU-Ac.cmd ve GPU-Kapat.cmd sonraki oturum için tercih belirler. Aynı klasörde Baglanti.cmd ve Otomatik-Baslatmayi-Kapat.cmd bulunur.

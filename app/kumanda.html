@@ -2567,10 +2567,22 @@ if(live){
  $('search').oninput=()=>{token++;$('list').replaceChildren();clearTimeout(delay);delay=setTimeout(load,480)};$('search').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(delay);load();$('search').blur()}};
  let requested=null,lastReported=null;
 
+ let qrHost=location.origin;
+ if(location.hostname==='127.0.0.1'){
+  qrHost='';
+  const refreshHost=async()=>{
+   try{
+    const {ip}=await (await fetch('/phone-address')).json();
+    const next=ip?'http://'+ip+':8765':'';
+    if(qrHost!==next){qrHost=next;$('pairCode')?.remove();if(next&&current)pairFooter()}
+   }catch{}
+  };
+  refreshHost();setInterval(refreshHost,15000);
+ }
  function pairFooter(){
-  if(!key||$('pairCode'))return;
+  if(!key||!qrHost||$('pairCode'))return;
   const qr=qrcode(0,'M');
-  qr.addData(location.origin+'/remote#'+key);
+  qr.addData(qrHost+'/remote#'+key);
   qr.make();
   const canvas=document.createElement('canvas'),n=qr.getModuleCount(),unit=5;
   canvas.width=canvas.height=(n+8)*unit;

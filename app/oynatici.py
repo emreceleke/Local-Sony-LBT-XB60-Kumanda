@@ -24,7 +24,7 @@ def configure(mode):
     api.setdefault('secret',secrets.token_hex(32))
     visible=first or mode=='show' or not (HOME/'phone.key').exists()
     opts=data.setdefault('options',{})
-    opts.update(tray=True,appVisible=visible,disableHardwareAcceleration=mode=='cpu',resumeOnStart=False)
+    opts.update(tray=True,appVisible=visible,disableHardwareAcceleration=not (HOME/'gpu-on.flag').exists(),resumeOnStart=False)
     tmp=CONF.with_suffix('.new')
     tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),'utf8')
     tmp.replace(CONF)

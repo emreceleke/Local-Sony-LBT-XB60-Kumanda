@@ -1,4 +1,4 @@
-import os,sys,threading,time,subprocess,socket,ipaddress,shutil,urllib.request,logging,winreg,html
+import os,sys,threading,time,subprocess,socket,ipaddress,shutil,urllib.request,logging,winreg
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
 import sony,oynatici as player
@@ -13,6 +13,7 @@ NAME='SonyXB60Remote'
 KEY=HOME/'phone.key'
 HOST='sony.local'
 URL='http://'+HOST+':8765/remote'
+LOCAL='http://127.0.0.1:8765/remote'
 
 def token():
     if not KEY.exists():
@@ -87,33 +88,98 @@ def announce(addr):
         raise
     return z
 
-def server(addr):
-    http=sony.ThreadingHTTPServer((addr,PORT),sony.Remote)
+def shortcut():
+    # Use the Windows desktop known folder, including OneDrive redirection.
+    script = """
+    $ErrorActionPreference='Stop'
+    $folder=[Environment]::GetFolderPath('DesktopDirectory')
+    $shell=New-Object -ComObject WScript.Shell
+    $link=$shell.CreateShortcut((Join-Path $folder 'Sony LBT-XB60.lnk'))
+    $link.TargetPath=Join-Path $env:XB60_APP 'pythonw.exe'
+    $link.WorkingDirectory=$env:XB60_APP
+    $link.Arguments='-B start.py open'
+    $link.Description='Sony LBT-XB60'
+    $link.IconLocation=(Join-Path $env:LOCALAPPDATA 'XB60-Kumanda\\Pear.exe')+',0'
+    $link.Save()
+    """
+    subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',script],
+                   env=dict(os.environ,XB60_APP=str(APP)),check=True)
+
+class Redirect(sony.BaseHTTPRequestHandler):
+    def log_message(self,*args):pass
+    def do_GET(self):
+        if self.headers.get('Host','').lower().split(':')[0].rstrip('.') not in (HOST,'127.0.0.1'):
+            return self.send_error(404)
+        self.send_response(302)
+        self.send_header('Location',LOCAL if self.client_address[0] in ('127.0.0.1',sony.lan_address) else URL)
+        self.send_header('Content-Length','0')
+        self.end_headers()
+
+class ExclusiveServer(sony.ThreadingHTTPServer):
+    allow_reuse_address=False
+    def server_bind(self):
+        self.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+        super().server_bind()
+
+def server(addr,port=PORT,handler=sony.Remote):
+    http=ExclusiveServer((addr,port),handler)
     threading.Thread(target=http.serve_forever,daemon=True).start()
     return http
 
-def serve():
+def show():
+    os.startfile(LOCAL+'#'+token())
+
+def wait_for_panel():
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    for _ in range(90):
+        try:
+            with opener.open(LOCAL+'/health',timeout=1) as reply:
+                if reply.read(32)==b'XB60-ready':return True
+        except OSError:pass
+        time.sleep(.5)
+    return False
+
+def open_panel():
+    if not player.available(PORT):
+        subprocess.Popen([str(APP/'pythonw.exe'),'-B',str(APP/'start.py'),'background'],cwd=HOME)
+    if wait_for_panel():show()
+    else:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(0,'Kumanda başlatılamadı. Windows oturumunu kapatıp yeniden aç.','Sony LBT-XB60',48)
+
+def serve(open_browser=True):
     sock=socket.socket()
     sock.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
     try:sock.bind(('127.0.0.1',18765))
     except OSError:return
     sony.key=token()
-    current=http=z=None
+    local=server('127.0.0.1')
+    try:local_redirect=server('127.0.0.1',80,Redirect)
+    except OSError:logging.info('Yerel 80 portu kullanımda')
+    current=http=redirect=z=None
     failures=0
     while True:
         try:
             addr=lan()
             if addr!=current:
-                if http:http.shutdown();http.server_close();http=None
-                if z:z.close();z=None
-                current=None
+                for listener in (redirect,http):
+                    if listener:listener.shutdown();listener.server_close()
+                if z:z.close()
+                current=http=redirect=z=None
+                sony.lan_address=None
                 if addr:
-                    http=server(addr)
-                    current=addr
-                    pairing(addr)
-            if addr and not z:
-                try:z=announce(addr)
+                    try:
+                        http=server(addr)
+                        current=sony.lan_address=addr
+                        pairing(addr)
+                        redirect=server(addr,80,Redirect)
+                    except OSError:logging.exception('LAN bağlantısı veya 80 portu kullanılamıyor')
+            if current and not z:
+                try:z=announce(current)
                 except Exception:logging.exception('mDNS')
+            if open_browser and not addr:
+                show()
+                open_browser=False
             if addr and not player.available(26538):
                 sony.auth=''
                 if failures==0:download()
@@ -123,6 +189,9 @@ def serve():
                 authenticate()
                 failures=0
         except Exception:logging.exception('Başlatma')
+        if open_browser:
+            try:show();open_browser=False
+            except Exception:logging.exception('Tarayıcı')
         time.sleep(10 if not failures else 30)
 
 def copy_changed(src,dst):
@@ -133,6 +202,15 @@ def copy_changed(src,dst):
 def main(mode):
     HOME.mkdir(parents=True,exist_ok=True)
     os.chdir(HOME)
+    if mode in ('gpu-on','gpu-off'):
+        flag=HOME/'gpu-on.flag'
+        if mode=='gpu-on':flag.touch()
+        else:flag.unlink(missing_ok=True)
+        print('Ayar kaydedildi. Sonraki Windows oturumunda uygulanacak.')
+        return
+    if mode=='open':
+        open_panel()
+        return
     if mode=='disable':
         startup(False)
         print('Sonraki oturumlar için otomatik başlatma kapatıldı.')
@@ -144,10 +222,12 @@ def main(mode):
         return
     if mode=='install' and ROOT!=APP:
         shutil.copytree(ROOT,APP,dirs_exist_ok=True,copy_function=copy_changed)
+        for name in ('Baglanti.cmd','GPU-Ac.cmd','GPU-Kapat.cmd','Otomatik-Baslatmayi-Kapat.cmd','KURULUM.txt'):
+            if (ROOT.parent/name).is_file():shutil.copy2(ROOT.parent/name, HOME/name)
         return subprocess.check_call([str(APP/'python.exe'),'-B',str(APP/'start.py'),'install'])
-    if mode=='auto':
+    if mode in ('auto','background'):
         logging.basicConfig(handlers=[RotatingFileHandler(HOME/'kumanda.log',maxBytes=120000,backupCount=1,encoding='utf8')],level=logging.WARNING)
-        serve()
+        serve(mode=='auto')
         return
     if not lan():raise RuntimeError('Önce ev ağına bağlan.')
     if not KEY.exists() and player.available(26538):
@@ -160,15 +240,19 @@ def main(mode):
     authenticate()
     token()
     startup(True)
-    subprocess.Popen([str(APP/'pythonw.exe'),'-B',str(APP/'start.py'),'auto'],cwd=HOME)
-    for _ in range(40):
-        time.sleep(.5)
-        try:
-            with socket.create_connection((lan(),PORT),timeout=1):break
-        except OSError:continue
-    else:raise RuntimeError('Kumanda başlamadı. Kumanda günlüğüne bak.')
-    time.sleep(2)
-    os.startfile(pairing(lan()))
+    shortcut()
+    if socket_in_use():
+        print('Güncellendi. Yeni sürüm için Windows oturumunu kapatıp yeniden aç.')
+    else:
+        open_panel()
+        os.startfile(pairing(lan()))
     print('Kuruldu. Windows oturumun açıldığında otomatik başlayacak.')
-if __name__=='__main__':main(sys.argv[1])
 
+def socket_in_use():
+    # The singleton guard binds without listening.
+    with socket.socket() as probe:
+        try:probe.bind(('127.0.0.1',18765))
+        except OSError:return True
+    return False
+
+if __name__=='__main__':main(sys.argv[1])
