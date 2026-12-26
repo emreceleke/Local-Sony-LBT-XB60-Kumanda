@@ -2,12 +2,12 @@
 
 İlk kurulum
 1. ZIP’in tamamını Lenovo’da bir klasöre çıkar. Bilgisayarı ve telefonu aynı güvenilir ev ağına bağla. KUR.cmd dosyasını çift tıkla. Yönetici olarak çalıştırman gerekmez.
-2. Python hazır gelir. İlk açılışta bağımsız Pear Desktop 3.12.1 (238 MB) GitHub’dan indirilir ve SHA-256 özeti doğrulanır. Bu üçüncü taraf istemcinin Windows kod imzası yoktur. Açılan YouTube Music penceresinde kendi hesabına giriş yap. Bir parça açıp duraklat.
+2. Python hazır gelir. İlk açılışta bağımsız Pear Desktop 3.12.1 (238 MB) GitHub’dan indirilir ve SHA-256 özeti doğrulanır. Bu üçüncü taraf istemcinin Windows kod imzası yoktur. Açılan YouTube Music penceresinde kendi hesabına giriş yap. İlk kez kullanıyorsan bir başlangıç parçası seç.
 3. Siyah kurulum penceresine dön ve Enter’a bas. Pear’da XB60 bağlantısını onayla. Windows güvenlik duvarı izin sorarsa yalnızca özel ev ağı için izin ver.
 4. Açılan sayfada soldaki QR kodunu telefonla bir kez okut. Açılan tam bağlantıyı yer imlerine veya ana ekrana kaydet. Kodu ve tam bağlantıyı paylaşma.
 
 Günlük kullanım
-Windows’ta aynı kullanıcı oturumu açılınca kumanda ve Pear arka planda başlar. Oturum açma ekranında başlamaz. Parça kendiliğinden başlamaz. Birkaç saniye sonra kayıtlı bağlantıyı aç. Tarayıcı ilk eşleştirmeyi hatırlıyorsa http://sony.local:8765/ adresini de kullanabilirsin. Anahtar tarayıcıda saklanır. Gizli sekme kullanma.
+Windows’ta aynı kullanıcı oturumu açılınca kumanda ve Pear arka planda başlar. Oturum açma ekranında başlamaz. Son şarkı otomatik başlar. Ses seviyesi değiştirilmez. Birkaç saniye sonra kayıtlı bağlantıyı aç. Tarayıcı ilk eşleştirmeyi hatırlıyorsa http://sony.local:8765/ adresini de kullanabilirsin. Anahtar tarayıcıda saklanır. Gizli sekme kullanma.
 Kurulum %LOCALAPPDATA%\XB60-Kumanda klasöründedir. Başlangıç kaydı geçerli kullanıcının Run anahtarındaki SonyXB60Remote değeridir. Bu sürüm oturum açıkken Pear kapanırsa tekrar başlatır. Otomatik-Baslatmayi-Kapat.cmd sonraki oturumlar için kaydı siler. Değişiklik sonraki oturumda geçerli olur.
 
 Bağlantı
@@ -22,3 +22,5 @@ Pear donanım hızlandırması kapalıdır. %LOCALAPPDATA%\XB60-Kumanda içindek
 
 v1.0.3 • Otomatik güncelleme
 Her Windows oturumu açılışında GitHub’daki en son kararlı sürüm denetlenir. Yeni paket varsa doğrulanır ve ayrı klasörde açılır. İnternet yoksa veya paket doğrulanamazsa önceki sürüm açılır. Sonuç kumanda.log dosyasına yazılır. Masaüstü kısayolu açık oturumda tekrar sürüm kontrolü yapmaz.
+
+v1.0.4 • Çalan sürümü sayfanın altında görebilirsin. Pear açıldığında kumanda son şarkının süresini kontrol eder. Gerekirse oynatmayı yeniden dener. Kumandadan duraklatmak denemeleri sonlandırır. Uygulama açıldığında müzik duyulabileceği için ses seviyeni önceden ayarla.

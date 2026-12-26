@@ -9,6 +9,10 @@ key=os.environ.pop('XB60_RELOAD_KEY',None) or secrets.token_urlsafe(15)
 lan_address=None
 auth=''
 lock=threading.RLock()
+cancel_resume=threading.Event()
+VERSION=Path(__file__).with_name('VERSION').read_text('ascii').strip()
+if not re.fullmatch(r'v[0-9]+[.][0-9]+[.][0-9]+',VERSION):
+    raise ValueError('Geçersiz sürüm')
 
 def pear(route,body=None,method=None):
     req=Request(base+('/api/v1/'+route if not route.startswith('/') else route),
@@ -165,6 +169,7 @@ def start_radio(vid):
 
 def run(d):
     a=d['action']
+    if a in ('select','queue-select','toggle-play','previous','next','seek-to'):cancel_resume.set()
     if a=='search':return results(pear('search',{'query':str(d['q'])[:160]}))
     if a=='queue':return queue()
     if a=='play-next':return play_next(d['id'])
@@ -201,7 +206,7 @@ class Remote(BaseHTTPRequestHandler):
             self.send_header('Location','http://127.0.0.1:8765/remote')
             self.end_headers()
             return
-        self.reply(Path(__file__).with_name('kumanda.html').read_bytes(),200,'text/html; charset=utf-8')
+        self.reply(Path(__file__).with_name('kumanda.html').read_bytes().replace(b'__XB60_VERSION__',VERSION.encode('ascii')),200,'text/html; charset=utf-8')
     def do_POST(self):
         if self.path!='/api' or not secrets.compare_digest(self.headers.get('X-Remote','').encode(),key.encode()):
             return self.reply({},403)

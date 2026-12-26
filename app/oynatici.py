@@ -1,4 +1,5 @@
 from pathlib import Path
+import re,urllib.parse
 import os,sys,json,secrets,subprocess,hashlib,time,socket,shutil,urllib.request
 ROOT=Path(__file__).resolve().parent
 HOME=ROOT.parent
@@ -15,6 +16,15 @@ def available(port):
         c.settimeout(.3)
         return c.connect_ex(('127.0.0.1',port))==0
 
+def saved_video():
+    try:
+        url=json.loads(CONF.read_text('utf-8-sig')).get('url','')
+        parts=urllib.parse.urlsplit(url)
+        if parts.hostname not in ('music.youtube.com','www.youtube.com','youtube.com'):return None
+        vid=urllib.parse.parse_qs(parts.query).get('v',[''])[0]
+        return vid if re.fullmatch('[A-Za-z0-9_-]{11}',vid) else None
+    except (OSError,ValueError,TypeError,AttributeError):return None
+
 def configure(mode):
     PROFILE.mkdir(parents=True,exist_ok=True)
     first=not CONF.exists()
@@ -26,7 +36,7 @@ def configure(mode):
     api.setdefault('secret',secrets.token_hex(32))
     visible=first or mode=='show' or not (HOME/'phone.key').exists()
     opts=data.setdefault('options',{})
-    opts.update(tray=True,appVisible=visible,disableHardwareAcceleration=not (HOME/'gpu-on.flag').exists(),resumeOnStart=False)
+    opts.update(tray=True,appVisible=visible,disableHardwareAcceleration=not (HOME/'gpu-on.flag').exists(),resumeOnStart=True)
     tmp=CONF.with_suffix('.new')
     tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),'utf8')
     tmp.replace(CONF)

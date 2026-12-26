@@ -2552,7 +2552,7 @@ if(live){
  const call=async(action,data={})=>{let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Remote':key},body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(action==='select'?35000:16000)});if(r.status===403)throw Error('Lenovo’da Bağlantı dosyasını açıp telefonu eşleştir.');let v=await r.json();if(!r.ok)throw Error(v.error||'Bağlantı kurulamadı');return v};
  const info=t=>$('note').textContent=t;
  const fail=e=>{info(e.message);$('statusText').textContent='HATA';$('song').textContent=e.message;$('artist').textContent=''};
- document.querySelector('footer').textContent='YouTube Music · Pear Desktop';
+ document.querySelector('footer').textContent='YouTube Music · Pear Desktop · __XB60_VERSION__';
  $('search').placeholder='YouTube Music’te ara';tracks.length=0;playing=false;pos=0;volume=0;audioUI();$('song').textContent='Bağlanıyor…';$('artist').textContent='Bilgisayar';$('statusText').textContent='';$('total').textContent=$('elapsed').textContent='0:00';$('seek').value=0;
  let saved=JSON.parse(localStorage.xbFav||'[]'),current=null,mode='queue',token=0,delay,busy=false,adjust=0;
  function paintLike(){$('like').classList.toggle('lit',saved.some(x=>x.id===current?.id));$('like').innerHTML=icon('like')+($('like').classList.contains('lit')?'Favoride':'Favori')}
@@ -2590,7 +2590,7 @@ if(live){
   const pen=canvas.getContext('2d');pen.fillStyle='#fff';pen.fillRect(0,0,canvas.width,canvas.height);pen.fillStyle='#090a0b';
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))pen.fillRect((j+4)*unit,(i+4)*unit,unit,unit);
   const footer=document.querySelector('footer');
-  footer.innerHTML='<strong>TELEFONDAN BAĞLAN</strong><small>Aynı Wi-Fi ağındaki telefonla kodu okut.</small><span>YouTube Music · Pear Desktop</span>';
+  footer.innerHTML='<strong>TELEFONDAN BAĞLAN</strong><small>Aynı Wi-Fi ağındaki telefonla kodu okut.</small><span>YouTube Music · Pear Desktop · __XB60_VERSION__</span>';
   footer.querySelector('span').before(canvas);
  }
 async function poll(){try{let {song:s,vol}=await call('status');pairFooter();current=s;playing=!!s.id&&!s.paused;tracks[0]=[s.title||'Parça seç',s.artist||'YouTube Music',s.len||1];pos=s.pos||0;renderLive();if(!dragging&&!sending&&Date.now()>adjust){const report=Math.round(vol.state);if(requested===null&&lastReported===null){const old=JSON.parse(localStorage.xbLevel||'null');if(old&&old.report===report)requested=old.volume}

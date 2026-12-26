@@ -150,6 +150,61 @@ def open_panel():
         import ctypes
         ctypes.windll.user32.MessageBoxW(0,'Kumanda başlatılamadı. Windows oturumunu kapatıp yeniden aç.','Sony LBT-XB60',48)
 
+def autoplay(cancel, timeout=70):
+    """Only resume during startup. Never toggle playback or change the volume."""
+    deadline=time.monotonic()+timeout
+    previous=None
+    next_play=time.monotonic()+2
+    fallback_at=time.monotonic()+16
+    restored=False
+    observed_playing=False
+    while not cancel.is_set() and time.monotonic()<deadline:
+        try:
+            song=sony.pear('song') or {}
+            if cancel.is_set():return
+            vid=song.get('videoId')
+            pos=float(song.get('elapsedSeconds') or 0)
+            paused=song.get('isPaused')
+            if vid and previous and previous[0]==vid and pos>previous[1] and not paused:
+                logging.info('Açılışta oynatma başladı')
+                return
+            if observed_playing and paused is True:return
+            if vid and paused is False:observed_playing=True
+            previous=(vid,pos)
+            now=time.monotonic()
+            if not vid and not restored and now>=fallback_at:
+                rows=sony.queue()
+                item=sony.active(rows) or next(iter(rows),None)
+                saved=player.saved_video()
+                if cancel.is_set():return
+                if item:
+                    sony.pear('queue',{'index':item['index']},'PATCH')
+                    restored=True
+                elif saved:
+                    sony.pear('queue',{'videoId':saved,'insertPosition':'INSERT_AT_END'})
+                    restored=True
+                    for _ in range(12):
+                        if cancel.wait(.4):return
+                        queued=next((r for r in sony.queue() if r['id']==saved),None)
+                        if queued and not cancel.is_set():
+                            sony.pear('queue',{'index':queued['index']},'PATCH')
+                            break
+                fallback_at=now+8
+            if time.monotonic()>=next_play and not cancel.is_set():
+                sony.pear('play',{})
+                next_play=time.monotonic()+5
+        except Exception as exc:
+            logging.info('Oynatıcı bekleniyor: %s',type(exc).__name__)
+        if cancel.wait(1):return
+    if not cancel.is_set():logging.warning('Otomatik oynatma doğrulanamadı')
+
+def begin_autoplay():
+    sony.cancel_resume.set()
+    stop=threading.Event()
+    sony.cancel_resume=stop
+    threading.Thread(target=autoplay,args=(stop,),daemon=True).start()
+
+
 def serve(open_browser=True,updated=False):
     sock=socket.socket()
     sock.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
@@ -189,12 +244,14 @@ def serve(open_browser=True,updated=False):
                 show()
                 open_browser=False
             if addr and not player.available(26538):
+                sony.cancel_resume.set()
                 sony.auth=''
                 if failures==0:download()
                 failures+=1
                 launch('tray')
             if addr and not sony.auth:
                 authenticate()
+                begin_autoplay()
                 failures=0
         except Exception:logging.exception('Başlatma')
         if open_browser:
@@ -259,7 +316,7 @@ def main(mode):
     download()
     launch('show')
     if not KEY.exists():
-        input('YouTube Music içinde giriş yap. Bir şarkı açıp duraklat. Sonra burada Enter tuşuna bas. ')
+        input('YouTube Music içinde giriş yap. İlk kullanımda son parçan yoksa bir şarkı seç. Sonra burada Enter tuşuna bas. ')
     print('Pear sorarsa XB60 bağlantısını onayla.',flush=True)
     authenticate()
     token()
