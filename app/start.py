@@ -157,7 +157,6 @@ def autoplay(cancel, timeout=70):
     next_play=time.monotonic()+2
     fallback_at=time.monotonic()+16
     restored=False
-    observed_playing=False
     while not cancel.is_set() and time.monotonic()<deadline:
         try:
             song=sony.pear('song') or {}
@@ -165,13 +164,14 @@ def autoplay(cancel, timeout=70):
             vid=song.get('videoId')
             pos=float(song.get('elapsedSeconds') or 0)
             paused=song.get('isPaused')
-            if vid and previous and previous[0]==vid and pos>previous[1] and not paused:
+            # Pear can report playing before restoring the previous paused position.
+            # Only a progressing clock or a new remote command ends startup retries.
+            now=time.monotonic()
+            if (vid and previous and previous[0]==vid and not paused
+                    and 0 < pos-previous[1] <= now-previous[2]+1.5):
                 logging.info('Açılışta oynatma başladı')
                 return
-            if observed_playing and paused is True:return
-            if vid and paused is False:observed_playing=True
-            previous=(vid,pos)
-            now=time.monotonic()
+            previous=(vid,pos,now)
             if not vid and not restored and now>=fallback_at:
                 rows=sony.queue()
                 item=sony.active(rows) or next(iter(rows),None)

@@ -21,7 +21,7 @@ Pear için donanım hızlandırması varsayılan olarak kapalıdır. Değiştirm
 
 ## Açılışta müzik
 
-Pear açıldığında son şarkı otomatik başlatılır. Kumanda çalma süresini kontrol eder ve gerekirse yeniden dener. Kumandadan duraklatmak bu denemeleri sonlandırır. Ses seviyesi değişmez. İlk kullanımda kayıtlı parça yoksa bir şarkı seç.
+Bilgisayarı kapatmadan önce müziği duraklatmış olsan bile Pear açıldığında son şarkı otomatik başlatılır. Kumanda çalma süresini kontrol eder ve gerekirse yeniden dener. Kumandadan duraklatmak bu denemeleri sonlandırır. Ses seviyesi değişmez. İlk kullanımda kayıtlı parça yoksa bir şarkı seç.
 
 ## Otomatik güncelleme
 
